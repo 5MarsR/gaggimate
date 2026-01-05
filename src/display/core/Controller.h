@@ -1,7 +1,14 @@
 #ifndef CONTROLLER_H
 #define CONTROLLER_H
 
-#include "NimBLEClientController.h"
+#ifdef GAGGIMATE_USE_LOCAL_BRIDGE
+    #include "LocalBridgeController.h"
+    typedef LocalClientBridge ClientCommunicationBridge;
+#else
+    #include "NimBLEClientController.h"
+    typedef NimBLEClientController ClientCommunicationBridge;
+#endif
+
 #include "NimBLEComm.h"
 #include "PluginManager.h"
 #include "Settings.h"
@@ -99,7 +106,7 @@ class Controller {
 
     SystemInfo getSystemInfo() const { return systemInfo; }
 
-    NimBLEClientController *getClientController() { return &clientController; }
+    ClientCommunicationBridge *getClientController() { return &clientController; }
 
   private:
     // Initialization methods
@@ -128,7 +135,7 @@ class Controller {
     DefaultUI *ui = nullptr;
     Driver *driver = nullptr;
 #endif
-    NimBLEClientController clientController;
+    ClientCommunicationBridge clientController;
     hw_timer_t *timer = nullptr;
     Settings settings;
     PluginManager *pluginManager{};

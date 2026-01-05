@@ -1,7 +1,15 @@
 #ifndef GAGGIMATECONTROLLER_H
 #define GAGGIMATECONTROLLER_H
 #include "ControllerConfig.h"
-#include "NimBLEServerController.h"
+
+#ifdef GAGGIMATE_USE_LOCAL_BRIDGE
+    #include "LocalBridgeController.h"
+    typedef LocalServerBridge CommunicationBridge;
+#else
+    #include "NimBLEServerController.h"
+    typedef NimBLEServerController CommunicationBridge;
+#endif
+
 #include <peripherals/DigitalInput.h>
 #include <peripherals/DistanceSensor.h>
 #include <peripherals/Heater.h>
@@ -36,7 +44,7 @@ class GaggiMateController {
     void sendSensorData(void);
 
     ControllerConfig _config = ControllerConfig{};
-    NimBLEServerController _ble;
+    CommunicationBridge _ble;
 
     Max31855Thermocouple *thermocouple = nullptr;
     Heater *heater = nullptr;
