@@ -8,12 +8,21 @@
 
 #include <utility>
 
+#ifdef GAGGIMATE_USE_LOCAL_BRIDGE
+GaggiMateController::GaggiMateController(String version) : _version(std::move(version)), _ble(localServer) {
+    configs.push_back(GM_STANDARD_REV_1X);
+    configs.push_back(GM_STANDARD_REV_2X);
+    configs.push_back(GM_PRO_REV_1x);
+    configs.push_back(GM_PRO_LEGO);
+}
+#else
 GaggiMateController::GaggiMateController(String version) : _version(std::move(version)) {
     configs.push_back(GM_STANDARD_REV_1X);
     configs.push_back(GM_STANDARD_REV_2X);
     configs.push_back(GM_PRO_REV_1x);
     configs.push_back(GM_PRO_LEGO);
 }
+#endif
 
 void GaggiMateController::setup() {
     delay(5000);
@@ -157,7 +166,9 @@ void GaggiMateController::loop() {
         handlePingTimeout();
     }
     sendSensorData();
+    #ifndef GAGGIMATE_USE_LOCAL_BRIDGE
     delay(250);
+    #endif
 }
 
 void GaggiMateController::registerBoardConfig(ControllerConfig config) { configs.push_back(config); }

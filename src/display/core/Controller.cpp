@@ -181,10 +181,14 @@ void Controller::setupBluetooth() {
 }
 
 void Controller::setupInfos() {
+    ESP_LOGI(LOG_TAG, "[TRACE] setupInfos() called, about to call readInfo()...");
     const std::string info = clientController.readInfo();
+    ESP_LOGI(LOG_TAG, "[TRACE] readInfo() returned, info length: %d", info.length());
     printf("System info: %s\n", info.c_str());
+    ESP_LOGI(LOG_TAG, "[TRACE] About to parse JSON...");
     JsonDocument doc;
     DeserializationError err = deserializeJson(doc, info);
+    ESP_LOGI(LOG_TAG, "[TRACE] JSON parsed, checking for errors...");
     if (err) {
         printf("Error deserializing JSON: %s\n", err.c_str());
         systemInfo = SystemInfo{
@@ -199,6 +203,7 @@ void Controller::setupInfos() {
                                     .tof = doc["cp"]["tof"].as<bool>(),
                                 }};
     }
+    ESP_LOGI(LOG_TAG, "[TRACE] setupInfos() complete");
 }
 
 void Controller::setupWifi() {
@@ -258,13 +263,16 @@ void Controller::setupWifi() {
 void Controller::loop() {
     pluginManager->loop();
 
-    if (screenReady) {
-        connect();
+    if (!screenReady) {
+        return;
     }
+
+    connect();
 
     if (clientController.isReadyForConnection()) {
         clientController.connectToServer();
         setupInfos();
+        ESP_LOGI(LOG_TAG, "[TRACE] setupInfos() returned, triggering bluetooth:connect event...");
         pluginManager->trigger("controller:bluetooth:connect");
         if (!loaded) {
             loaded = true;
@@ -282,11 +290,11 @@ void Controller::loop() {
 
     unsigned long now = millis();
 
-    // Disable ping as we send output control frequently
-    // if (now - lastPing > PING_INTERVAL) {
-    //     lastPing = now;
-    //     clientController.sendPing();
-    // }
+    // Send ping to keep hardware controller alive
+    if (now - lastPing > PING_INTERVAL) {
+        lastPing = now;
+        clientController.sendPing();
+    }
 
     if (isErrorState()) {
         return;

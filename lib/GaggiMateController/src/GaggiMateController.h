@@ -27,7 +27,11 @@ constexpr int DETECT_VALUE_PIN = 11;
 
 class GaggiMateController {
   public:
+#ifdef GAGGIMATE_USE_LOCAL_BRIDGE
     GaggiMateController(String version);
+#else
+    GaggiMateController(String version);
+#endif
     void setup(void);
     void loop(void);
 
@@ -44,7 +48,11 @@ class GaggiMateController {
     void sendSensorData(void);
 
     ControllerConfig _config = ControllerConfig{};
-    CommunicationBridge _ble;
+#ifdef GAGGIMATE_USE_LOCAL_BRIDGE
+    CommunicationBridge &_ble;  // Reference to global localServer
+#else
+    CommunicationBridge _ble;   // Own instance for BLE
+#endif
 
     Max31855Thermocouple *thermocouple = nullptr;
     Heater *heater = nullptr;

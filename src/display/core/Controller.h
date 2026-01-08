@@ -27,7 +27,12 @@ enum class VolumetricMeasurementSource { INACTIVE, FLOW_ESTIMATION, BLUETOOTH };
 
 class Controller {
   public:
+#ifdef GAGGIMATE_USE_LOCAL_BRIDGE
+    // In unified mode, initialize reference to global localClient
+    Controller() : clientController(localClient) {}
+#else
     Controller() = default;
+#endif
 
     void setup();
     void connect();
@@ -135,7 +140,15 @@ class Controller {
     DefaultUI *ui = nullptr;
     Driver *driver = nullptr;
 #endif
+
+#ifdef GAGGIMATE_USE_LOCAL_BRIDGE
+    // Use reference to global instance in unified mode
+    ClientCommunicationBridge &clientController;
+#else
+    // Own instance in BLE mode
     ClientCommunicationBridge clientController;
+#endif
+    
     hw_timer_t *timer = nullptr;
     Settings settings;
     PluginManager *pluginManager{};

@@ -3,18 +3,34 @@
 #include <SPIFFS.h>
 
 void ControllerOTA::init(NimBLEClient *client, const ctr_progress_callback_t &progress_callback) {
+    // Handle nullptr case for unified mode (LocalBridge)
+    if (client == nullptr) {
+        ESP_LOGW("ControllerOTA", "BLE client is null - OTA to separate controller not available");
+        this->client = nullptr;
+        progressCallback = progress_callback;
+        return;
+    }
+    
     this->client = client;
     progressCallback = progress_callback;
     NimBLERemoteService *pRemoteService = client->getService(NimBLEUUID(SERVICE_OTA_BLE_UUID));
+    if (pRemoteService == nullptr) {
+        ESP_LOGE("ControllerOTA", "Failed to get OTA service");
+        return;
+    }
     rxChar = pRemoteService->getCharacteristic(NimBLEUUID(CHARACTERISTIC_OTA_BL_UUID_RX));
     txChar = pRemoteService->getCharacteristic(NimBLEUUID(CHARACTERISTIC_OTA_BL_UUID_TX));
-    if (txChar->canNotify()) {
+    if (txChar && txChar->canNotify()) {
         txChar->subscribe(true, std::bind(&ControllerOTA::onReceive, this, std::placeholders::_1, std::placeholders::_2,
                                           std::placeholders::_3, std::placeholders::_4));
     }
 }
 
 void ControllerOTA::update(WiFiClientSecure &wifi_client, const String &release_url) {
+    if (client == nullptr) {
+        ESP_LOGW("ControllerOTA", "Cannot update controller - no BLE connection (unified mode?)");
+        return;
+    }
     if (SPIFFS.exists("/board-firmware.bin")) {
         ESP_LOGI("ControllerOTA", "Removing previous update file");
         SPIFFS.remove("/board-firmware.bin");

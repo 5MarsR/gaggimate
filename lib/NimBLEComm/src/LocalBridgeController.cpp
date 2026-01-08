@@ -12,6 +12,8 @@ LocalServerBridge localServer;
 
 LocalClientBridge::LocalClientBridge() {
     infoMutex = xSemaphoreCreateMutex();
+    // Initialize with default system info to prevent blocking
+    systemInfo = "{\"hw\":\"GaggiMate\",\"v\":\"v1.0.0\",\"cp\":{\"dm\":false,\"ps\":false,\"led\":false,\"tof\":false}}";
 }
 
 LocalClientBridge::~LocalClientBridge() {
@@ -22,21 +24,41 @@ LocalClientBridge::~LocalClientBridge() {
 
 void LocalClientBridge::initClient() {
     ESP_LOGI(LOG_TAG, "Initializing local client bridge");
-    // Link happens in main setup
+    // Link happens in main setup before this is called
+    // In local bridge mode, there's no actual initialization needed
+    // The connection is instant once server is ready
 }
 
 bool LocalClientBridge::connectToServer() {
+    ESP_LOGI(LOG_TAG, "[TRACE] connectToServer() called");
     if (serverBridge == nullptr) {
         ESP_LOGE(LOG_TAG, "Server bridge not linked!");
         return false;
     }
+    
+    ESP_LOGI(LOG_TAG, "[TRACE] Checking if server is ready...");
+    // Wait briefly for server to be ready (in case setup order matters)
+    int retries = 0;
+    while (!serverBridge->isReady() && retries < 50) {
+        delay(10);
+        retries++;
+    }
+    
+    if (!serverBridge->isReady()) {
+        ESP_LOGW(LOG_TAG, "Server bridge not ready yet, but connecting anyway");
+    }
+    
+    ESP_LOGI(LOG_TAG, "[TRACE] Setting connected flag...");
     connected = true;
     ESP_LOGI(LOG_TAG, "Connected to local server bridge");
     return true;
 }
 
 bool LocalClientBridge::isReadyForConnection() const {
-    return serverBridge != nullptr && !connected;
+    // In unified mode, always ready after bridges are linked
+    // The hardware controller initializes in parallel
+    bool ready = serverBridge != nullptr && !connected;
+    return ready;
 }
 
 bool LocalClientBridge::isConnected() {
@@ -86,36 +108,32 @@ void LocalClientBridge::sendAutotune(int testTime, int samples) {
 void LocalClientBridge::sendPidSettings(const String &pid) {
     if (!serverBridge) return;
     
-    JsonDocument doc;
-    DeserializationError error = deserializeJson(doc, pid);
-    if (error) {
-        ESP_LOGE(LOG_TAG, "Failed to parse PID settings: %s", error.c_str());
-        return;
+    // Parse comma-separated PID values: "Kp,Ki,Kd,Kf"
+    float Kp = get_token(pid, 0, ',').toFloat();
+    float Ki = get_token(pid, 1, ',').toFloat();
+    float Kd = get_token(pid, 2, ',').toFloat();
+    
+    // Optional thermal feedforward parameter
+    float Kf = 0.0f;
+    String kfToken = get_token(pid, 3, ',');
+    if (kfToken.length() > 0 && kfToken.toFloat() > 0.0f) {
+        Kf = kfToken.toFloat();
     }
     
-    float Kp = doc["Kp"].as<float>();
-    float Ki = doc["Ki"].as<float>();
-    float Kd = doc["Kd"].as<float>();
-    float Kf = doc["Kf"] | 0.0f; // Default to 0 if not present
-    
+    ESP_LOGI(LOG_TAG, "Sending PID settings: Kp=%.3f, Ki=%.3f, Kd=%.3f, Kf=%.3f", Kp, Ki, Kd, Kf);
     serverBridge->deliverPidSettings(Kp, Ki, Kd, Kf);
 }
 
 void LocalClientBridge::sendPumpModelCoeffs(const String &pumpModelCoeffs) {
     if (!serverBridge) return;
     
-    JsonDocument doc;
-    DeserializationError error = deserializeJson(doc, pumpModelCoeffs);
-    if (error) {
-        ESP_LOGE(LOG_TAG, "Failed to parse pump model coeffs: %s", error.c_str());
-        return;
-    }
+    // Parse comma-separated pump model coefficients: "a,b,c,d"
+    float a = get_token(pumpModelCoeffs, 0, ',').toFloat();
+    float b = get_token(pumpModelCoeffs, 1, ',').toFloat();
+    float c = get_token(pumpModelCoeffs, 2, ',').toFloat();
+    float d = get_token(pumpModelCoeffs, 3, ',').toFloat();
     
-    float a = doc["a"].as<float>();
-    float b = doc["b"].as<float>();
-    float c = doc["c"] | NAN;
-    float d = doc["d"] | NAN;
-    
+    ESP_LOGI(LOG_TAG, "Sending pump model coeffs: a=%.3f, b=%.3f, c=%.3f, d=%.3f", a, b, c, d);
     serverBridge->deliverPumpModelCoeffs(a, b, c, d);
 }
 
@@ -138,11 +156,15 @@ void LocalClientBridge::tare() {
 }
 
 std::string LocalClientBridge::readInfo() const {
+    ESP_LOGI(LOG_TAG, "[TRACE] readInfo() called, attempting to take mutex...");
     if (xSemaphoreTake(infoMutex, portMAX_DELAY) == pdTRUE) {
+        ESP_LOGI(LOG_TAG, "[TRACE] Mutex acquired, reading systemInfo...");
         std::string result = systemInfo.c_str();
         xSemaphoreGive(infoMutex);
+        ESP_LOGI(LOG_TAG, "[TRACE] readInfo() returning: %s", result.c_str());
         return result;
     }
+    ESP_LOGE(LOG_TAG, "[TRACE] Failed to acquire mutex!");
     return "";
 }
 
@@ -235,6 +257,8 @@ LocalServerBridge::~LocalServerBridge() {
 void LocalServerBridge::initServer(String infoString) {
     ESP_LOGI(LOG_TAG, "Initializing local server bridge");
     setInfo(infoString);
+    initialized = true;  // Mark as ready
+    ESP_LOGI(LOG_TAG, "Local server bridge is now ready");
 }
 
 void LocalServerBridge::linkToClient(LocalClientBridge *client) {
@@ -243,16 +267,24 @@ void LocalServerBridge::linkToClient(LocalClientBridge *client) {
 }
 
 void LocalServerBridge::setInfo(String info) {
+    ESP_LOGI(LOG_TAG, "[TRACE] setInfo() called, attempting to take server mutex...");
     if (xSemaphoreTake(infoMutex, portMAX_DELAY) == pdTRUE) {
+        ESP_LOGI(LOG_TAG, "[TRACE] Server mutex acquired");
         infoString = info;
         
         // Also update client's info
-        if (clientBridge && xSemaphoreTake(clientBridge->infoMutex, portMAX_DELAY) == pdTRUE) {
-            clientBridge->systemInfo = info;
-            xSemaphoreGive(clientBridge->infoMutex);
+        if (clientBridge) {
+            ESP_LOGI(LOG_TAG, "[TRACE] Attempting to take client mutex...");
+            if (xSemaphoreTake(clientBridge->infoMutex, portMAX_DELAY) == pdTRUE) {
+                ESP_LOGI(LOG_TAG, "[TRACE] Client mutex acquired, updating systemInfo");
+                clientBridge->systemInfo = info;
+                xSemaphoreGive(clientBridge->infoMutex);
+                ESP_LOGI(LOG_TAG, "[TRACE] Client mutex released");
+            }
         }
         
         xSemaphoreGive(infoMutex);
+        ESP_LOGI(LOG_TAG, "[TRACE] Server mutex released, setInfo() complete");
     }
 }
 

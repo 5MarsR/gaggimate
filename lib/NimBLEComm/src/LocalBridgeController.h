@@ -6,6 +6,7 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/queue.h>
 #include <freertos/semphr.h>
+#include <NimBLEDevice.h>
 
 // Forward declaration for the server-side interface
 class LocalServerBridge;
@@ -43,6 +44,9 @@ class LocalClientBridge {
 
     // Read system info
     std::string readInfo() const;
+
+    // BLE client compatibility - returns nullptr in local mode (no BLE needed)
+    NimBLEClient* getClient() const { return nullptr; }
 
     // Register callbacks for receiving data from hardware controller
     void registerRemoteErrorCallback(const remote_err_callback_t &callback);
@@ -98,6 +102,9 @@ class LocalServerBridge {
     ~LocalServerBridge();
 
     void initServer(String infoString);
+    
+    // Check if server is ready to accept connections
+    bool isReady() const { return initialized; }
 
     // Send data to display controller
     void sendSensorData(float temperature, float pressure, float puckFlow, float pumpFlow, float puckResistance);
@@ -130,6 +137,7 @@ class LocalServerBridge {
     LocalClientBridge *clientBridge = nullptr;
     String infoString = "";
     SemaphoreHandle_t infoMutex = nullptr;
+    bool initialized = false;
 
     // Callbacks (same as BLE server)
     simple_output_callback_t outputControlCallback = nullptr;

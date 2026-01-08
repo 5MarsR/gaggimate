@@ -37,7 +37,13 @@ GitHubOTA::GitHubOTA(const String &display_version, const String &controller_ver
 }
 
 void GitHubOTA::init(NimBLEClient *client) {
-    _controller_ota.init(client, [this](int progress) { _progress_callback(PHASE_CONTROLLER_FW, progress); });
+    // Only initialize controller OTA if we have a BLE client
+    // In unified mode (LocalBridge), client will be nullptr
+    if (client != nullptr) {
+        _controller_ota.init(client, [this](int progress) { _progress_callback(PHASE_CONTROLLER_FW, progress); });
+    } else {
+        ESP_LOGI("GitHubOTA", "Unified mode detected - controller OTA disabled");
+    }
 }
 
 void GitHubOTA::checkForUpdates() {
