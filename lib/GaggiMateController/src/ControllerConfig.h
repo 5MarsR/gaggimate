@@ -114,10 +114,11 @@ const ControllerConfig GM_STANDARD_REV_2X = {.name = "GaggiMate Standard Rev 2.x
                                                  .tof = false,
                                              }};
 
+// custom board Raf 
 const ControllerConfig GM_PRO_REV_1x = {.name = "GaggiMate Pro Rev 1.x",
                                         .autodetectValue = 2, // Voltage divider was missing in Rev 1.0 so it's 0
                                         .heaterPin = 14,
-                                        .pumpPin = 16,
+                                        .pumpPin = 16,  //modified
                                         .pumpSensePin = 21,
                                         .pumpOn = 1,
                                         .valvePin = 10,
@@ -134,8 +135,8 @@ const ControllerConfig GM_PRO_REV_1x = {.name = "GaggiMate Pro Rev 1.x",
                                         .scaleSclPin = 17,
                                         .scaleSdaPin = 18,
                                         .scaleSda1Pin = 39,
-                                        .sunriseSclPin = 12,
-                                        .sunriseSdaPin = 13,
+                                        .sunriseSclPin = 12,    //modified
+                                        .sunriseSdaPin = 13,    //modified
                                         .ext1Pin = 1,
                                         .ext2Pin = 2,
                                         .ext3Pin = 8,
