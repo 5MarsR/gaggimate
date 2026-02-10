@@ -35,6 +35,7 @@ struct ControllerConfig {
 
     uint8_t brewButtonPin;
     uint8_t steamButtonPin;
+    uint8_t waterButtonPin = 0;
 
     uint8_t scaleSclPin;
     uint8_t scaleSdaPin;
@@ -96,6 +97,7 @@ const ControllerConfig GM_STANDARD_REV_2X = {.name = "GaggiMate Standard Rev 2.x
                                              .maxMisoPin = 4,
                                              .brewButtonPin = 38,
                                              .steamButtonPin = 48,
+                                             .waterButtonPin = 37,
                                              .scaleSclPin = 17,
                                              .scaleSdaPin = 18,
                                              .scaleSda1Pin = 39,
@@ -132,6 +134,7 @@ const ControllerConfig GM_PRO_REV_1x = {.name = "GaggiMate Pro Rev 1.x",
                                         .maxMisoPin = 4,
                                         .brewButtonPin = 38,
                                         .steamButtonPin = 48,
+                                        .waterButtonPin = 37,
                                         .scaleSclPin = 17,
                                         .scaleSdaPin = 18,
                                         .scaleSda1Pin = 39,

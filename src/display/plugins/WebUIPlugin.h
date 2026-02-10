@@ -4,6 +4,7 @@
 #define ELEGANTOTA_USE_ASYNC_WEBSERVER 1
 
 #include <DNSServer.h>
+#include <ArduinoOTA.h>
 
 #include "GitHubOTA.h"
 #include <ArduinoJson.h>

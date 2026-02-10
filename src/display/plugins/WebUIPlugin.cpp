@@ -60,6 +60,7 @@ void WebUIPlugin::setup(Controller *_controller, PluginManager *_pluginManager) 
 }
 
 void WebUIPlugin::loop() {
+    ArduinoOTA.handle();
     if (updating) {
         pluginManager->trigger("ota:update:start");
         ota->update(updateComponent != "display", updateComponent != "controller");
@@ -223,6 +224,8 @@ void WebUIPlugin::setupServer() {
 
 void WebUIPlugin::start() {
     stop();
+    ArduinoOTA.setHostname(controller->getSettings().getMdnsName().c_str());
+    ArduinoOTA.begin();
     server.begin();
     ESP_LOGI("WebUIPlugin", "Started webserver");
     if (apMode) {
