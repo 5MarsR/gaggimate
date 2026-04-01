@@ -29,27 +29,13 @@ void WebUIPlugin::setup(Controller *_controller, PluginManager *_pluginManager) 
     this->controller = _controller;
     this->profileManager = _controller->getProfileManager();
     this->pluginManager = _pluginManager;
-    this->ota = new GitHubOTA(
-        BUILD_GIT_VERSION, controller->getSystemInfo().version,
-        RELEASE_URL + (controller->getSettings().getOTAChannel() == "latest" ? "latest" : "tag/nightly"),
-        [this](uint8_t phase) {
-            pluginManager->trigger("ota:update:phase", "phase", phase);
-            updateOTAProgress(phase, 0);
-        },
-        [this](uint8_t phase, int progress) {
-            pluginManager->trigger("ota:update:progress", "progress", progress);
-            updateOTAProgress(phase, progress);
-        },
-        "display-firmware.bin", "display-filesystem.bin", "board-firmware.bin");
+
     pluginManager->on("controller:wifi:connect", [this](Event const &event) {
         apMode = event.getInt("AP");
         start();
     });
     pluginManager->on("controller:wifi:disconnect", [this](Event const &) { stop(); });
-    pluginManager->on("controller:ready", [this](Event const &) {
-        ota->setControllerVersion(controller->getSystemInfo().version);
-        ota->init(controller->getClientController()->getClient());
-    });
+
     pluginManager->on("controller:autotune:result", [this](Event const &event) { sendAutotuneResult(); });
 
     // Subscribe to Bluetooth scale weight updates
@@ -61,22 +47,12 @@ void WebUIPlugin::setup(Controller *_controller, PluginManager *_pluginManager) 
 
 void WebUIPlugin::loop() {
     ArduinoOTA.handle();
-    if (updating) {
-        pluginManager->trigger("ota:update:start");
-        ota->update(updateComponent != "display", updateComponent != "controller");
-        pluginManager->trigger("ota:update:end");
-        updating = false;
-    }
+
     if (!serverRunning) {
         return;
     }
     const long now = millis();
-    if ((lastUpdateCheck == 0 || now > lastUpdateCheck + UPDATE_CHECK_INTERVAL)) {
-        ota->checkForUpdates();
-        pluginManager->trigger("ota:update:status", "value", ota->isUpdateAvailable());
-        lastUpdateCheck = now;
-        updateOTAStatus(ota->getCurrentVersion());
-    }
+
     if (now > lastStatus + STATUS_PERIOD) {
         lastStatus = now;
         JsonDocument doc;
@@ -234,7 +210,6 @@ void WebUIPlugin::start() {
         dnsServer->start(53, "*", WIFI_AP_IP);
         ESP_LOGI("WebUIPlugin", "Started catchall DNS for captive portal");
     }
-    lastUpdateCheck = millis();
     serverRunning = true;
 }
 
@@ -279,10 +254,6 @@ void WebUIPlugin::handleWebSocketData(AsyncWebSocket *server, AsyncWebSocketClie
                 String msgType = doc["tp"].as<String>();
                 if (msgType.startsWith("req:profiles:")) {
                     handleProfileRequest(client->id(), doc);
-                } else if (msgType == "req:ota-settings") {
-                    handleOTASettings(client->id(), doc);
-                } else if (msgType == "req:ota-start") {
-                    handleOTAStart(client->id(), doc);
                 } else if (msgType == "req:autotune-start") {
                     handleAutotuneStart(client->id(), doc);
                 } else if (msgType == "req:process:activate") {
@@ -335,26 +306,6 @@ void WebUIPlugin::handleWebSocketData(AsyncWebSocket *server, AsyncWebSocketClie
         }
         // Done with this message
         rxBuffers.erase(cid);
-    }
-}
-
-void WebUIPlugin::handleOTASettings(uint32_t clientId, JsonDocument &request) {
-    if (request["update"].as<bool>()) {
-        if (!request["channel"].isNull()) {
-            controller->getSettings().setOTAChannel(request["channel"].as<String>() == "latest" ? "latest" : "nightly");
-            ota->setReleaseUrl(RELEASE_URL + (controller->getSettings().getOTAChannel() == "latest" ? "latest" : "tag/nightly"));
-            lastUpdateCheck = 0;
-        }
-    }
-    updateOTAStatus("Checking...");
-}
-
-void WebUIPlugin::handleOTAStart(uint32_t clientId, JsonDocument &request) {
-    updating = true;
-    if (request["cp"].is<String>()) {
-        updateComponent = request["cp"].as<String>();
-    } else {
-        updateComponent = "";
     }
 }
 
@@ -687,56 +638,6 @@ void WebUIPlugin::handleBLEScaleInfo(AsyncWebServerRequest *request) {
     AsyncResponseStream *response = request->beginResponseStream("application/json");
     serializeJson(doc, *response);
     request->send(response);
-}
-
-void WebUIPlugin::updateOTAStatus(const String &version) {
-    Settings const &settings = controller->getSettings();
-    JsonDocument doc;
-    doc["latestVersion"] = ota->getCurrentVersion();
-    doc["tp"] = "res:ota-settings";
-    doc["displayUpdateAvailable"] = ota->isUpdateAvailable(false);
-    doc["controllerUpdateAvailable"] = ota->isUpdateAvailable(true);
-    doc["displayVersion"] = BUILD_GIT_VERSION;
-    doc["controllerVersion"] = controller->getSystemInfo().version;
-    doc["hardware"] = controller->getSystemInfo().hardware;
-    doc["latestVersion"] = ota->getCurrentVersion();
-    doc["channel"] = settings.getOTAChannel();
-    doc["updating"] = updating;
-    // SPIFFS usage metrics
-    {
-        size_t total = SPIFFS.totalBytes();
-        size_t used = SPIFFS.usedBytes();
-        size_t freeBytes = total > used ? (total - used) : 0;
-        doc["spiffsTotal"] = static_cast<uint32_t>(total);
-        doc["spiffsUsed"] = static_cast<uint32_t>(used);
-        doc["spiffsFree"] = static_cast<uint32_t>(freeBytes);
-        if (total > 0) {
-            // Provide integer percentage to avoid float JSON
-            doc["spiffsUsedPct"] = static_cast<uint8_t>((used * 100) / total);
-        }
-    }
-    if (controller->isSDCard()) {
-        const uint64_t total = SD_MMC.cardSize();
-        const uint64_t used = SD_MMC.usedBytes();
-        const uint64_t freeBytes = total > used ? (total - used) : 0;
-        doc["sdTotal"] = total;
-        doc["sdUsed"] = used;
-        doc["sdFree"] = freeBytes;
-        if (total > 0) {
-            // Provide integer percentage to avoid float JSON
-            doc["sdUsedPct"] = static_cast<uint8_t>((used * 100) / total);
-        }
-    }
-    ws.textAll(doc.as<String>());
-}
-
-void WebUIPlugin::updateOTAProgress(uint8_t phase, int progress) {
-    JsonDocument doc;
-    doc["tp"] = "evt:ota-progress";
-    doc["phase"] = phase;
-    doc["progress"] = progress;
-    String message = doc.as<String>();
-    ws.textAll(message);
 }
 
 void WebUIPlugin::sendAutotuneResult() {

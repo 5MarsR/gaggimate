@@ -3,7 +3,6 @@
 
 #include "NimBLEComm.h"
 #include "cstring"
-#include <ble_ota_dfu.hpp>
 
 class NimBLEServerController : public NimBLEServerCallbacks, public NimBLECharacteristicCallbacks {
   public:
@@ -66,8 +65,6 @@ class NimBLEServerController : public NimBLEServerCallbacks, public NimBLECharac
 
     // BLECharacteristicCallbacks overrides
     void onWrite(NimBLECharacteristic *pCharacteristic) override;
-
-    BLE_OTA_DFU ota_dfu_ble;
 
     const char *LOG_TAG = "NimBLEClientController";
 };

@@ -1,17 +1,13 @@
 #ifndef WEBUIPLUGIN_H
 #define WEBUIPLUGIN_H
 
-#define ELEGANTOTA_USE_ASYNC_WEBSERVER 1
-
 #include <DNSServer.h>
 #include <ArduinoOTA.h>
 
-#include "GitHubOTA.h"
 #include <ArduinoJson.h>
 #include <ESPAsyncWebServer.h>
 #include <display/core/Plugin.h>
 
-constexpr size_t UPDATE_CHECK_INTERVAL = 5 * 60 * 1000;
 constexpr size_t CLEANUP_PERIOD = 5 * 1000;
 constexpr size_t STATUS_PERIOD = 500;
 constexpr size_t DNS_PERIOD = 10;
@@ -35,8 +31,6 @@ class WebUIPlugin : public Plugin {
     // Websocket handlers
     void handleWebSocketData(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventType type, void *arg, uint8_t *data,
                              size_t len);
-    void handleOTASettings(uint32_t clientId, JsonDocument &request);
-    void handleOTAStart(uint32_t clientId, JsonDocument &request);
     void handleAutotuneStart(uint32_t clientId, JsonDocument &request);
     void handleProfileRequest(uint32_t clientId, JsonDocument &request);
     void handleFlushStart(uint32_t clientId, JsonDocument &request);
@@ -47,14 +41,11 @@ class WebUIPlugin : public Plugin {
     void handleBLEScaleScan(AsyncWebServerRequest *request);
     void handleBLEScaleConnect(AsyncWebServerRequest *request);
     void handleBLEScaleInfo(AsyncWebServerRequest *request);
-    void updateOTAStatus(const String &version);
-    void updateOTAProgress(uint8_t phase, int progress);
     void sendAutotuneResult();
 
     // Core dump download
     void handleCoreDumpDownload(AsyncWebServerRequest *request);
 
-    GitHubOTA *ota = nullptr;
     AsyncWebServer server;
     AsyncWebSocket ws;
     Controller *controller = nullptr;
@@ -62,14 +53,11 @@ class WebUIPlugin : public Plugin {
     DNSServer *dnsServer = nullptr;
     ProfileManager *profileManager = nullptr;
 
-    long lastUpdateCheck = 0;
     long lastStatus = 0;
     long lastCleanup = 0;
     long lastDns = 0;
-    bool updating = false;
     bool apMode = false;
     bool serverRunning = false;
-    String updateComponent = "";
     float currentBluetoothWeight = 0.0f;
 };
 

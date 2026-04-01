@@ -69,9 +69,6 @@ void NimBLEServerController::initServer(const String infoString) {
 
     pService->start();
 
-    ota_dfu_ble.configure_OTA(pServer);
-    ota_dfu_ble.start_OTA();
-
     NimBLEAdvertising *pAdvertising = NimBLEDevice::getAdvertising();
     pAdvertising->addServiceUUID(SERVICE_UUID);
     pAdvertising->setScanResponse(true);
