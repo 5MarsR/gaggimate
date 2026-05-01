@@ -133,6 +133,9 @@ class Controller {
 
     // steam button
     void handleSteamButton(int steamButtonStatus);
+
+    // water button
+    void handleWaterButton(int waterButtonStatus);
     void handleProfileUpdate();
 
     // Private Attributes

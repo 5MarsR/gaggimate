@@ -12,6 +12,7 @@ class NimBLEServerController : public NimBLEServerCallbacks, public NimBLECharac
     void sendError(int errorCode);
     void sendBrewBtnState(bool brewButtonStatus);
     void sendSteamBtnState(bool steamButtonStatus);
+    void sendWaterBtnState(bool waterButtonStatus);
     void sendAutotuneResult(float Kp, float Ki, float Kd);
     void sendVolumetricMeasurement(float value);
     void sendTofMeasurement(int value);
@@ -41,6 +42,7 @@ class NimBLEServerController : public NimBLEServerCallbacks, public NimBLECharac
     NimBLECharacteristic *autotuneResultChar = nullptr;
     NimBLECharacteristic *brewBtnChar = nullptr;
     NimBLECharacteristic *steamBtnChar = nullptr;
+    NimBLECharacteristic *waterBtnChar = nullptr;
     NimBLECharacteristic *infoChar = nullptr;
     NimBLECharacteristic *sensorChar = nullptr;
     NimBLECharacteristic *volumetricMeasurementChar = nullptr;

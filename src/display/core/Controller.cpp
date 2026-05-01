@@ -152,6 +152,7 @@ void Controller::setupBluetooth() {
         });
     clientController.registerBrewBtnCallback([this](const int brewButtonStatus) { handleBrewButton(brewButtonStatus); });
     clientController.registerSteamBtnCallback([this](const int steamButtonStatus) { handleSteamButton(steamButtonStatus); });
+    clientController.registerWaterBtnCallback([this](const int waterButtonStatus) { handleWaterButton(waterButtonStatus); });
     clientController.registerRemoteErrorCallback([this](const int error) {
         if (error != ERROR_CODE_TIMEOUT && error != this->error) {
             this->error = error;
@@ -737,7 +738,9 @@ void Controller::handleBrewButton(int brewButtonStatus) {
             }
             break;
         case MODE_WATER:
-            activate();
+            deactivate();
+            clear();
+            setMode(MODE_BREW);
             break;
         case MODE_STEAM:
             deactivate();
@@ -769,12 +772,41 @@ void Controller::handleSteamButton(int steamButtonStatus) {
         case MODE_BREW:
             setMode(MODE_STEAM);
             break;
+        case MODE_WATER:
+            deactivate();
+            clear();
+            setMode(MODE_STEAM);
+            break;
         default:
             break;
         }
     } else if (!settings.isMomentaryButtons() && getMode() == MODE_STEAM) {
         deactivate();
         setMode(MODE_BREW);
+    }
+}
+
+void Controller::handleWaterButton(int waterButtonStatus) {
+    printf("current screen %d, water button %d\n", getMode(), waterButtonStatus);
+    if (waterButtonStatus) {
+        // Button pressed: enter water mode if not already, then activate flow
+        if (getMode() != MODE_WATER) {
+            // Switching from another mode to water
+            if (getMode() != MODE_STANDBY) {
+                deactivate();
+            } else {
+                deactivateStandby();
+            }
+            setMode(MODE_WATER);
+            clear();
+        }
+        // Activate water flow (will flow while button is held)
+        if (!isActive()) {
+            activate();
+        }
+    } else if (getMode() == MODE_WATER && isActive()) {
+        // Button released: stop water flow in momentary mode
+        deactivate();
     }
 }
 

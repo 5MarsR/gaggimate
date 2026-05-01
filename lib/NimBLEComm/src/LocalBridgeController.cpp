@@ -181,6 +181,10 @@ void LocalClientBridge::registerSteamBtnCallback(const steam_callback_t &callbac
     steamBtnCallback = callback;
 }
 
+void LocalClientBridge::registerWaterBtnCallback(const water_callback_t &callback) {
+    waterBtnCallback = callback;
+}
+
 void LocalClientBridge::registerSensorCallback(const sensor_read_callback_t &callback) {
     sensorCallback = callback;
 }
@@ -219,6 +223,12 @@ void LocalClientBridge::deliverBrewBtnState(bool state) {
 void LocalClientBridge::deliverSteamBtnState(bool state) {
     if (steamBtnCallback) {
         steamBtnCallback(state ? 1 : 0);
+    }
+}
+
+void LocalClientBridge::deliverWaterBtnState(bool state) {
+    if (waterBtnCallback) {
+        waterBtnCallback(state ? 1 : 0);
     }
 }
 
@@ -319,6 +329,12 @@ void LocalServerBridge::sendBrewBtnState(bool brewButtonStatus) {
 void LocalServerBridge::sendSteamBtnState(bool steamButtonStatus) {
     if (clientBridge) {
         clientBridge->deliverSteamBtnState(steamButtonStatus);
+    }
+}
+
+void LocalServerBridge::sendWaterBtnState(bool waterButtonStatus) {
+    if (clientBridge) {
+        clientBridge->deliverWaterBtnState(waterButtonStatus);
     }
 }
 

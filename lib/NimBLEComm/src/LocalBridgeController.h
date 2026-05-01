@@ -52,6 +52,7 @@ class LocalClientBridge {
     void registerRemoteErrorCallback(const remote_err_callback_t &callback);
     void registerBrewBtnCallback(const brew_callback_t &callback);
     void registerSteamBtnCallback(const steam_callback_t &callback);
+    void registerWaterBtnCallback(const water_callback_t &callback);
     void registerSensorCallback(const sensor_read_callback_t &callback);
     void registerAutotuneResultCallback(const pid_control_callback_t &callback);
     void registerVolumetricMeasurementCallback(const float_callback_t &callback);
@@ -72,6 +73,7 @@ class LocalClientBridge {
     remote_err_callback_t remoteErrorCallback = nullptr;
     brew_callback_t brewBtnCallback = nullptr;
     steam_callback_t steamBtnCallback = nullptr;
+    water_callback_t waterBtnCallback = nullptr;
     pid_control_callback_t autotuneResultCallback = nullptr;
     sensor_read_callback_t sensorCallback = nullptr;
     float_callback_t volumetricMeasurementCallback = nullptr;
@@ -82,6 +84,7 @@ class LocalClientBridge {
     void deliverError(int errorCode);
     void deliverBrewBtnState(bool state);
     void deliverSteamBtnState(bool state);
+    void deliverWaterBtnState(bool state);
     void deliverAutotuneResult(float Kp, float Ki, float Kd, float Kf);
     void deliverVolumetricMeasurement(float value);
     void deliverTofMeasurement(int value);
@@ -111,6 +114,7 @@ class LocalServerBridge {
     void sendError(int errorCode);
     void sendBrewBtnState(bool brewButtonStatus);
     void sendSteamBtnState(bool steamButtonStatus);
+    void sendWaterBtnState(bool waterButtonStatus);
     void sendAutotuneResult(float Kp, float Ki, float Kd);
     void sendVolumetricMeasurement(float value);
     void sendTofMeasurement(int value);

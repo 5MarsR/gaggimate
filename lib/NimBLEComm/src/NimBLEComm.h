@@ -15,6 +15,7 @@
 #define PUMP_MODEL_COEFFS_CHAR_UUID "e448c469-3e1d-4105-b5b8-75bf7d492fae"
 #define BREW_BTN_UUID "a29eb137-b33e-45a4-b1fc-15eb04e8ab39"
 #define STEAM_BTN_UUID "53750675-4839-421e-971e-cc6823507d8e"
+#define WATER_BTN_UUID "f2ec5fd8-8b9d-49de-a553-f6f8da4a53e6"
 #define INFO_UUID "f8d7203b-e00c-48e2-83ba-37ff49cdba74"
 
 #define PRESSURE_SCALE_UUID "3aa65ab6-2dda-4c95-9cf3-58b2a0480623"
@@ -40,6 +41,7 @@ using remote_err_callback_t = std::function<void(int errorCode)>;
 using autotune_callback_t = std::function<void(int testTime, int samples)>;
 using brew_callback_t = std::function<void(bool brewButtonStatus)>;
 using steam_callback_t = std::function<void(bool steamButtonStatus)>;
+using water_callback_t = std::function<void(bool waterButtonStatus)>;
 using void_callback_t = std::function<void()>;
 
 // New combined callbacks

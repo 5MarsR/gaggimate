@@ -49,6 +49,9 @@ void NimBLEServerController::initServer(const String infoString) {
     // Steam button Characteristic (Server notifies client of steam button)
     steamBtnChar = pService->createCharacteristic(STEAM_BTN_UUID, NIMBLE_PROPERTY::NOTIFY);
 
+    // Water button Characteristic (Server notifies client of water button)
+    waterBtnChar = pService->createCharacteristic(WATER_BTN_UUID, NIMBLE_PROPERTY::NOTIFY);
+
     infoChar = pService->createCharacteristic(INFO_UUID, NIMBLE_PROPERTY::READ);
     setInfo(infoString);
 
@@ -113,6 +116,16 @@ void NimBLEServerController::sendSteamBtnState(bool steamButtonStatus) {
         snprintf(steamStr, sizeof(steamStr), "%d", steamButtonStatus);
         steamBtnChar->setValue(steamStr);
         steamBtnChar->notify();
+    }
+}
+
+void NimBLEServerController::sendWaterBtnState(bool waterButtonStatus) {
+    if (deviceConnected) {
+        // Send water notification to the client
+        char waterStr[8];
+        snprintf(waterStr, sizeof(waterStr), "%d", waterButtonStatus);
+        waterBtnChar->setValue(waterStr);
+        waterBtnChar->notify();
     }
 }
 

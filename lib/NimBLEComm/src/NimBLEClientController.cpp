@@ -36,7 +36,8 @@ void NimBLEClientController::registerRemoteErrorCallback(const remote_err_callba
     remoteErrorCallback = callback;
 }
 void NimBLEClientController::registerBrewBtnCallback(const brew_callback_t &callback) { brewBtnCallback = callback; }
-void NimBLEClientController::registerSteamBtnCallback(const brew_callback_t &callback) { steamBtnCallback = callback; }
+void NimBLEClientController::registerSteamBtnCallback(const steam_callback_t &callback) { steamBtnCallback = callback; }
+void NimBLEClientController::registerWaterBtnCallback(const water_callback_t &callback) { waterBtnCallback = callback; }
 
 void NimBLEClientController::registerSensorCallback(const sensor_read_callback_t &callback) { sensorCallback = callback; }
 
@@ -116,6 +117,12 @@ bool NimBLEClientController::connectToServer() {
     steamBtnChar = pRemoteService->getCharacteristic(NimBLEUUID(STEAM_BTN_UUID));
     if (steamBtnChar != nullptr && steamBtnChar->canNotify()) {
         steamBtnChar->subscribe(true, std::bind(&NimBLEClientController::notifyCallback, this, std::placeholders::_1,
+                                                std::placeholders::_2, std::placeholders::_3, std::placeholders::_4));
+    }
+
+    waterBtnChar = pRemoteService->getCharacteristic(NimBLEUUID(WATER_BTN_UUID));
+    if (waterBtnChar != nullptr && waterBtnChar->canNotify()) {
+        waterBtnChar->subscribe(true, std::bind(&NimBLEClientController::notifyCallback, this, std::placeholders::_1,
                                                 std::placeholders::_2, std::placeholders::_3, std::placeholders::_4));
     }
 
@@ -261,6 +268,13 @@ void NimBLEClientController::notifyCallback(NimBLERemoteCharacteristic *pRemoteC
         ESP_LOGV(LOG_TAG, "steam button: %d", steamButtonStatus);
         if (steamBtnCallback != nullptr) {
             steamBtnCallback(steamButtonStatus);
+        }
+    }
+    if (pRemoteCharacteristic->getUUID().equals(NimBLEUUID(WATER_BTN_UUID))) {
+        int waterButtonStatus = atoi((char *)pData);
+        ESP_LOGV(LOG_TAG, "water button: %d", waterButtonStatus);
+        if (waterBtnCallback != nullptr) {
+            waterBtnCallback(waterButtonStatus);
         }
     }
     if (pRemoteCharacteristic->getUUID().equals(NimBLEUUID(SENSOR_DATA_UUID))) {

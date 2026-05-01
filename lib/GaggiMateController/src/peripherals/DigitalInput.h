@@ -3,7 +3,7 @@
 
 #include <Arduino.h>
 
-constexpr int INPUT_CHECK_INTERVAL_MS = 100;
+constexpr int INPUT_CHECK_INTERVAL_MS = 150;
 
 using input_callback_t = std::function<void(const bool state)>;
 

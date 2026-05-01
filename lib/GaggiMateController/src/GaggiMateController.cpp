@@ -47,6 +47,9 @@ void GaggiMateController::setup() {
     }
     this->brewBtn = new DigitalInput(_config.brewButtonPin, [this](const bool state) { _ble.sendBrewBtnState(state); });
     this->steamBtn = new DigitalInput(_config.steamButtonPin, [this](const bool state) { _ble.sendSteamBtnState(state); });
+    if (_config.waterButtonPin > 0) {
+        this->waterBtn = new DigitalInput(_config.waterButtonPin, [this](const bool state) { _ble.sendWaterBtnState(state); });
+    }
 
     // 4-Pin peripheral port
     if (!Wire.begin(_config.sunriseSdaPin, _config.sunriseSclPin, 400000)) {
@@ -78,6 +81,9 @@ void GaggiMateController::setup() {
     this->pump->setup();
     this->brewBtn->setup();
     this->steamBtn->setup();
+    if (this->waterBtn != nullptr) {
+        this->waterBtn->setup();
+    }
     if (_config.capabilites.pressure) {
         pressureSensor->setup();
         _ble.registerPressureScaleCallback([this](float scale) { this->pressureSensor->setScale(scale); });
