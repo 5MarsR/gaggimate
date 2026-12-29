@@ -24,9 +24,10 @@ LocalClientBridge::~LocalClientBridge() {
 
 void LocalClientBridge::initClient() {
     ESP_LOGI(LOG_TAG, "Initializing local client bridge");
-    // Link happens in main setup before this is called
-    // In local bridge mode, there's no actual initialization needed
-    // The connection is instant once server is ready
+    // The controller link is local, but BLE scales still need the NimBLE stack.
+    NimBLEDevice::init("GPBLC");
+    NimBLEDevice::setPower(ESP_PWR_LVL_P9);
+    NimBLEDevice::setMTU(128);
 }
 
 bool LocalClientBridge::connectToServer() {
