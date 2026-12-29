@@ -201,6 +201,10 @@ void LocalClientBridge::registerTofMeasurementCallback(const int_callback_t &cal
     tofMeasurementCallback = callback;
 }
 
+void LocalClientBridge::registerDisconnectCallback(const void_callback_t &callback) {
+    disconnectCallback = callback;
+}
+
 // Delivery methods (called by server to push data to display)
 void LocalClientBridge::deliverSensorData(float temperature, float pressure, float puckFlow, float pumpFlow, float puckResistance) {
     if (sensorCallback) {

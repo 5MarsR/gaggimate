@@ -57,6 +57,7 @@ class LocalClientBridge {
     void registerAutotuneResultCallback(const pid_control_callback_t &callback);
     void registerVolumetricMeasurementCallback(const float_callback_t &callback);
     void registerTofMeasurementCallback(const int_callback_t &callback);
+    void registerDisconnectCallback(const void_callback_t &callback);
 
     // Link to server bridge (called during initialization)
     void linkToServer(LocalServerBridge *server);
@@ -78,6 +79,7 @@ class LocalClientBridge {
     sensor_read_callback_t sensorCallback = nullptr;
     float_callback_t volumetricMeasurementCallback = nullptr;
     int_callback_t tofMeasurementCallback = nullptr;
+    void_callback_t disconnectCallback = nullptr;
 
     // Methods called by server bridge to deliver data
     void deliverSensorData(float temperature, float pressure, float puckFlow, float pumpFlow, float puckResistance);

@@ -8,8 +8,9 @@ void DigitalInput::setup() {
 }
 
 void DigitalInput::loop() {
-    if (digitalRead(_pin) != _last_state) {
-        _last_state = digitalRead(_pin);
+    uint8_t current_state = digitalRead(_pin);
+    if (current_state != _last_state) {
+        _last_state = current_state;
         _callback(!_last_state);
     }
 }

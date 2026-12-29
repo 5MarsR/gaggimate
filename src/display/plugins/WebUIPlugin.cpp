@@ -62,14 +62,6 @@ void WebUIPlugin::loop() {
         return;
     }
     const long now = millis();
-    if ((lastUpdateCheck == 0 || now > lastUpdateCheck + UPDATE_CHECK_INTERVAL)) {
-        ota->checkForUpdates();
-        pluginManager->trigger("ota:update:status", "value", ota->isUpdateAvailable());
-        lastUpdateCheck = now;
-        updateOTAStatus(ota->getCurrentVersion());
-    }
-    if (now > lastStatus + STATUS_PERIOD && !ws.getClients().empty()) {
-
     if (now > lastStatus + STATUS_PERIOD) {
         lastStatus = now;
         JsonDocument doc;
@@ -95,8 +87,9 @@ void WebUIPlugin::loop() {
         doc["gt"] = controller->isVolumetricAvailable() && controller->getSettings().isVolumetricTarget() ? 1 : 0;
         doc["gact"] = controller->isGrindActive() ? 1 : 0;
         doc["rssi"] = 0;
-        if (controller->getClientController()->getClient()->isConnected()) {
-            doc["rssi"] = controller->getClientController()->getClient()->getRssi();
+        auto *nimbleClient = controller->getClientController()->getClient();
+        if (nimbleClient != nullptr && nimbleClient->isConnected()) {
+            doc["rssi"] = nimbleClient->getRssi();
         }
 
         bool bleConnected = BLEScales.isConnected();
@@ -632,7 +625,7 @@ void WebUIPlugin::handleBLEScaleList(AsyncWebServerRequest *request) {
         JsonDocument scale;
         scale["uuid"] = device.getAddress().toString();
         scale["name"] = device.getName();
-        scale["rssi"] = device.getRSSI();
+        scale["rssi"] = 0;
         scalesArray.add(scale);
     }
     AsyncResponseStream *response = request->beginResponseStream("application/json");
